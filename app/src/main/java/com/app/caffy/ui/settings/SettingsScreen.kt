@@ -16,10 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.caffy.data.local.database.CaffeineType
+import com.app.caffy.ui.theme.CaffyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,15 +31,13 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
     onBack: () -> Unit = {}
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel.effect) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                is SettingsEffect.ShowToast -> {
-                    snackbarHostState.showSnackbar(effect.message)
-                }
+                is SettingsEffect.ShowToast -> snackbarHostState.showSnackbar(effect.message)
             }
         }
     }
@@ -61,9 +63,7 @@ fun SettingsScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -81,7 +81,7 @@ fun SettingsScreen(
 }
 
 @Composable
-fun SettingsContent(
+private fun SettingsContent(
     state: SettingsState,
     onDailyLimitChange: (Int) -> Unit,
     onAddType: (String, Int) -> Unit,
@@ -100,82 +100,89 @@ fun SettingsContent(
         )
     }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
     ) {
-        item {
-            Text(
-                text = "Preferences",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        item {
-            DailyLimitSection(
-                limit = state.dailyLimit,
-                onLimitChange = onDailyLimitChange
-            )
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        // Constrain width on large screens (best practice from adaptive docs)
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
                 Text(
-                    text = "Caffeine Types",
+                    text = "Preferences",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                TextButton(onClick = { showAddDialog = true }) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Add Type")
-                }
             }
-        }
 
-        if (state.caffeineTypes.isEmpty()) {
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
+                DailyLimitSection(
+                    limit = state.dailyLimit,
+                    onLimitChange = onDailyLimitChange
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "No caffeine types added.\nTap + to add.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        text = "Caffeine Types",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
+                    TextButton(onClick = { showAddDialog = true }) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Add Type")
+                    }
                 }
             }
-        } else {
-            items(state.caffeineTypes) { type ->
-                CaffeineTypeItem(type = type, onDelete = { onDeleteType(type) })
+
+            if (state.caffeineTypes.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No caffeine types added.\nTap + to add.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                items(state.caffeineTypes) { type ->
+                    CaffeineTypeItem(type = type, onDelete = { onDeleteType(type) })
+                }
             }
         }
     }
 }
 
 @Composable
-fun DailyLimitSection(
+private fun DailyLimitSection(
     limit: Int,
     onLimitChange: (Int) -> Unit
 ) {
@@ -211,7 +218,7 @@ fun DailyLimitSection(
 }
 
 @Composable
-fun CaffeineTypeItem(
+private fun CaffeineTypeItem(
     type: CaffeineType,
     onDelete: () -> Unit
 ) {
@@ -253,7 +260,7 @@ fun CaffeineTypeItem(
 }
 
 @Composable
-fun AddCaffeineTypeDialog(
+private fun AddCaffeineTypeDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, Int) -> Unit
 ) {
@@ -318,17 +325,57 @@ fun AddCaffeineTypeDialog(
     )
 }
 
-@Preview(showBackground = true)
+// ============== Previews ==============
+
+@Preview(showBackground = true, device = Devices.PHONE)
+@Preview(showBackground = true, device = Devices.FOLDABLE)
 @Composable
-fun SettingsScreenPreview() {
-    MaterialTheme {
+private fun SettingsScreenWithDataPreview() {
+    CaffyTheme {
         SettingsContent(
             state = SettingsState(
                 dailyLimit = 400,
                 caffeineTypes = listOf(
-                    CaffeineType(name = "Coffee", amountMg = 100, icon = ""),
-                    CaffeineType(name = "Espresso", amountMg = 50, icon = "")
+                    CaffeineType(id = 1, name = "Coffee", amountMg = 100, icon = ""),
+                    CaffeineType(id = 2, name = "Espresso", amountMg = 50, icon = ""),
+                    CaffeineType(id = 3, name = "Green Tea", amountMg = 30, icon = "")
                 )
+            ),
+            onDailyLimitChange = {},
+            onAddType = { _, _ -> },
+            onDeleteType = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, device = Devices.TABLET)
+@Preview(showBackground = true, device = Devices.DESKTOP)
+@Composable
+private fun SettingsScreenExpandedPreview() {
+    CaffyTheme {
+        SettingsContent(
+            state = SettingsState(
+                dailyLimit = 400,
+                caffeineTypes = listOf(
+                    CaffeineType(id = 1, name = "Coffee", amountMg = 100, icon = ""),
+                    CaffeineType(id = 2, name = "Espresso", amountMg = 50, icon = "")
+                )
+            ),
+            onDailyLimitChange = {},
+            onAddType = { _, _ -> },
+            onDeleteType = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, device = Devices.PHONE)
+@Composable
+private fun SettingsScreenEmptyPreview() {
+    CaffyTheme {
+        SettingsContent(
+            state = SettingsState(
+                dailyLimit = 400,
+                caffeineTypes = emptyList()
             ),
             onDailyLimitChange = {},
             onAddType = { _, _ -> },

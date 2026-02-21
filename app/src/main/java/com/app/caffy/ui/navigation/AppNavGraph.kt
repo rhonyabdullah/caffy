@@ -1,5 +1,6 @@
 package com.app.caffy.ui.navigation
 
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
@@ -21,6 +22,7 @@ sealed interface Destinations : NavKey {
 
 @Composable
 fun AppNavGraph(
+    windowSizeClass: WindowSizeClass,
     modifier: Modifier = Modifier
 ) {
     val backStack = rememberNavBackStack(Destinations.Dashboard)
@@ -32,6 +34,7 @@ fun AppNavGraph(
         entryProvider = entryProvider {
             entry<Destinations.Dashboard> {
                 DashboardScreen(
+                    windowSizeClass = windowSizeClass,
                     onNavigateToSettings = {
                         backStack.add(Destinations.Settings)
                     }
